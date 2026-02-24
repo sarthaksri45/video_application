@@ -183,7 +183,6 @@ import jwt from "jsonwebtoken"
         message: "Logout successful"
     })
  })
-
  const accessTokenrefresh= asynchandler(async(req,res)=>{
     try {
         const token= req.cookies?.refreshToken || req.body.refreshToken
@@ -230,4 +229,30 @@ import jwt from "jsonwebtoken"
 
         
  })
- export  {registeruser,userlogin,userlogout,accessTokenrefresh};
+ const changePassword= asynchandler(async(req,res)=>{
+     const {oldpassword, newpassword}= req.body
+     const user= await User.findById(req.user._id)
+     if(!user){
+        const error= new Error("User not found")
+        error.success=false
+        error.statusCode=401
+        throw error
+     }
+    
+     const result= await user.passwordcheck(oldpassword)
+    if(!result){
+        const error= new Error("old password is incorrect")
+        error.success=false
+        error.statusCode=401
+        throw error
+    }
+
+    user.password=newpassword
+    await user.save({validateBeforeSave : false})
+
+    return res.status(200).json({
+        success : true,
+        message: "password changed successfully"
+    })
+ })
+ export  {registeruser,userlogin,userlogout,accessTokenrefresh,changePassword};
