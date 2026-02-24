@@ -255,4 +255,122 @@ import jwt from "jsonwebtoken"
         message: "password changed successfully"
     })
  })
- export  {registeruser,userlogin,userlogout,accessTokenrefresh,changePassword};
+ const currentuser= asynchandler(async(req,res)=>{
+        res.status(200).json({
+            success:true,
+            data: req.user
+        })
+ })
+ const updateuser= asynchandler(async(req,res)=>{
+    const {fullname,email,username}=req.body
+    if(!fullname){
+       const error= new Error("fullname is empty")
+       error.statusCode= 400
+       error.success=false
+       throw error
+    }
+    if(!email){
+       const error= new Error("email is empty")
+       error.statusCode= 400
+       error.success=false
+       throw error
+    }
+    if(!username){
+       const error= new Error("username is empty")
+       error.statusCode= 400
+       error.success=false
+       throw error
+    }
+    const updated_user = await User.findByIdAndUpdate(req.user._id,{
+        $set:{
+            fullname,
+            username,
+            email
+        },
+    },{
+        new:true
+    }).select("-password")
+    
+    if(!updated_user){
+       const error= new Error("Error occured while updating")
+       error.statusCode= 500
+       error.success=false
+       throw error
+    }
+    return res.status(200).json({
+        success: true,
+        message:"account details updated successfully"
+    })
+ })
+ 
+ const updateAvatar= asynchandler(async(req,res)=>{
+    const avatarlocalpath=req.file?.path
+    if(!avatarlocalpath){
+        const error= new Error("Avatar is required")
+        error.statusCode=400
+        error.success=false
+        throw error
+    }
+    const newavatarcloudinarylink=await upload_to_cloudinary(avatarlocalpath)
+    if(!newavatarcloudinarylink){
+        const error= new Error("issue while uploading file to cloudinary")
+        error.statusCode=501
+        error.success=false
+        throw error
+    }
+     const user =await User.findById(req.user._id)
+     if(!user){
+        const error = new Error("User not found")
+        error.statusCode=500
+        error.success=false
+        throw error
+     }
+     user.avatar=newavatarcloudinarylink.url
+     await user.save({validateBeforeSave:false})
+     
+     return res.status(200).json({
+        success:true,
+        message: "avatar uploaded succesfully"
+     })
+ })
+ const updateCoverimage= asynchandler(async(req,res)=>{
+    const Coverimagelocalpath=req.file?.path
+    if(!Coverimagelocalpath){
+        const error= new Error("Cover image is required")
+        error.statusCode=400
+        error.success=false
+        throw error
+    }
+    const Coverimagecloudinarylink=await upload_to_cloudinary(Coverimagelocalpath)
+    if(!Coverimagecloudinarylink){
+        const error= new Error("issue while uploading file to cloudinary")
+        error.statusCode=501
+        error.success=false
+        throw error
+    }
+     const user =await User.findById(req.user._id)
+     if(!user){
+        const error = new Error("User not found")
+        error.statusCode=500
+        error.success=false
+        throw error
+     }
+     user.coverimage=Coverimagecloudinarylink.url
+     await user.save({validateBeforeSave:false})
+     
+     return res.status(200).json({
+        success:true,
+        message: "cover image uploaded succesfully"
+     })
+ })
+ export  {
+    registeruser,
+    userlogin,
+    userlogout,
+    accessTokenrefresh,
+    changePassword,
+    currentuser,
+    updateuser,
+    updateAvatar,
+    updateCoverimage
+};
