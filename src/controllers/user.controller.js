@@ -98,7 +98,6 @@ import jwt from "jsonwebtoken"
         data : createduser
       });
  })  
-
  const userlogin= asynchandler(async(req,res)=>{
         
      // extracting values form request body 
