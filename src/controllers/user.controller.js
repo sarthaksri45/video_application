@@ -302,7 +302,6 @@ import jwt from "jsonwebtoken"
         message:"account details updated successfully"
     })
  })
- 
  const updateAvatar= asynchandler(async(req,res)=>{
     const avatarlocalpath=req.file?.path
     if(!avatarlocalpath){
@@ -363,6 +362,75 @@ import jwt from "jsonwebtoken"
         message: "cover image uploaded succesfully"
      })
  })
+ const channelinfo= asynchandler(async(req,res)=>{
+      const{username}=req.params
+      if(!username?.trim()){
+        const error= new Error("username not found")
+        error.success=false
+        error.statusCode=404
+        throw error
+      }
+     const channels= await User.aggregate([{
+        $match:{
+            username:username
+        }
+      },
+      {
+          $lookup:{
+             from: subscriptions,
+             localField: _id,
+             foreignField: channel,
+             as: "subscribers"
+          }
+      },
+      {
+        $lookup:{
+            from: subscriptions,
+            localField: _id,
+            foreignField: subscribers,
+            as: "subsribedTo"
+        }
+      },
+      {
+        $addFields:{
+            subscribercount:{
+              $size: subscriber
+            },
+            subscribeTocount:{
+              $size: subsribedTo
+            },
+            isSubsribed :{
+                $cond:{
+                    if: {$in:[req?.user?._id,"$subscribers.subscriber"]},
+                    then: true,
+                    else: false
+                }
+            }
+        }
+      },{
+        $project:{
+            fullname:1,
+            username:1,
+            email:1,
+            avatar:1,
+            coverimage:1,
+            subscribercount:1,
+            subscribeTocount:1
+        }
+      }])
+      if(!channels.length){
+        const error= new Error("channel not found")
+        error.success=false
+        error.statusCode=404
+        throw error
+      }
+    res.status(200).json({
+        success:true,
+        message:"channel profile fetched successfully",
+        data: channels[0]
+    })
+
+ })
  export  {
     registeruser,
     userlogin,
@@ -372,5 +440,6 @@ import jwt from "jsonwebtoken"
     currentuser,
     updateuser,
     updateAvatar,
-    updateCoverimage
+    updateCoverimage,
+    channelinfo
 };
